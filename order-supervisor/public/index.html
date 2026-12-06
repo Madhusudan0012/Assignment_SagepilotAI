@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Supervisor: test dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1c2230; --muted: #667085; --line: #e3e6ec;
+    --accent: #3b5bdb; --green: #1a7f4b; --amber: #b25e09; --red: #c0352b; --grey: #5b6472;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c; --card: #1b2029; --text: #e8ebf2; --muted: #9aa3b5; --line: #2a3140;
+      --accent: #7c95ff; --green: #4cc38a; --amber: #f0a64a; --red: #ff7b72; --grey: #9aa3b5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 16px; margin: 0; }
+  .clock { font: 600 20px ui-monospace, Consolas, monospace; color: var(--accent); }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px 20px; max-width: 1300px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 10px; border-radius: 6px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--red); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 6px 0 2px; }
+  input, select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+  .green { color: var(--green); } .amber { color: var(--amber); } .red { color: var(--red); } .grey { color: var(--grey); } .blue { color: var(--accent); }
+  .stat { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 6px; }
+  .stat div b { display: block; font-size: 18px; }
+  .stat div span { color: var(--muted); font-size: 12px; }
+  .draft { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .draft p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  details summary { cursor: pointer; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.t { white-space: nowrap; font-family: ui-monospace, Consolas, monospace; color: var(--muted); }
+  td.k { white-space: nowrap; }
+  .scroll { max-height: 380px; overflow: auto; }
+  #flash { min-height: 20px; margin-top: 6px; font-weight: 600; }
+  .empty { color: var(--muted); font-style: italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Order Supervisor: test dashboard</h1>
+  <div>Simulated time <span class="clock" id="clock">--:--</span></div>
+</header>
+
+<main>
+  <aside>
+    <div class="card">
+      <h2>1. Send courier event</h2>
+      <div class="row">
+        <button class="primary" onclick="preset('E-51','delayed',null)">E-51 delayed (no date)</button>
+        <button onclick="preset('E-51','delayed',null)">E-51 again (duplicate)</button>
+        <button onclick="preset('E-53','delayed','8 Dec 2026')">E-53 delayed + date</button>
+        <button onclick="preset('E-52','delivered',null)">E-52 delivered</button>
+      </div>
+      <details>
+        <summary>Custom event</summary>
+        <label>event_id</label><input id="f_id" value="E-60">
+        <label>tracking_id (TR-77 is the real one)</label><input id="f_trk" value="TR-77">
+        <label>status</label>
+        <select id="f_status"><option>delayed</option><option>delivered</option><option>in_transit</option></select>
+        <label>revised_eta (empty = null)</label><input id="f_eta" placeholder="e.g. 9 Dec 2026">
+        <div class="row" style="margin-top:8px"><button onclick="custom()">Send</button></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>2. Support lead</h2>
+      <div class="muted" style="margin-bottom:6px">Approve drafts in the queue on the right.</div>
+    </div>
+
+    <div class="card">
+      <h2>3. Move the clock</h2>
+      <div class="row">
+        <button onclick="clock('09:21')">09:21</button>
+        <button onclick="clock('09:40')">09:40</button>
+        <button onclick="clock('10:20')">10:20</button>
+        <button onclick="clock('11:00')">11:00</button>
+      </div>
+      <div class="row">
+        <input id="f_time" value="10:20" style="width:90px">
+        <button onclick="clock(document.getElementById('f_time').value)">Go</button>
+      </div>
+      <div class="muted">Reminders that are due fire when the clock moves.</div>
+    </div>
+
+    <div class="card">
+      <button class="danger" onclick="reset()">Reset everything</button>
+      <div id="flash"></div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card"><h2>Order SP-1042 status</h2><div id="status"></div></div>
+    <div class="card"><h2>Approval queue (nothing is sent without approval)</h2><div id="queue"></div></div>
+    <div class="card"><h2>Handoffs to humans</h2><div id="handoffs"></div></div>
+    <div class="card"><h2>Reminders</h2><div id="reminders"></div></div>
+    <div class="card"><h2>Trace: inputs, decisions, actions</h2><div class="scroll" id="trace"></div></div>
+  </section>
+</main>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (id) => document.getElementById(id);
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return r.json();
+}
+function flash(msg) { $('flash').textContent = msg; }
+
+async function send(ev) {
+  const r = await api('/webhook/courier', 'POST', ev);
+  flash(`${ev.event_id}: ${r.result || r.error}`);
+  refresh();
+}
+function preset(id, status, eta) { send({ event_id: id, tracking_id: 'TR-77', status, revised_eta: eta }); }
+function custom() {
+  send({
+    event_id: $('f_id').value, tracking_id: $('f_trk').value,
+    status: $('f_status').value, revised_eta: $('f_eta').value || null
+  });
+}
+async function approve(id) { await api(`/queue/${id}/approve`, 'POST'); flash(`${id} approved`); refresh(); }
+async function clock(time) { await api('/clock', 'POST', { time }); flash(`Clock moved to ${time}`); refresh(); }
+async function reset() { await api('/reset', 'POST'); flash('Reset to 09:20'); refresh(); }
+
+const statusColor = {
+  pending_approval: 'amber', approved: 'green', withdrawn_superseded: 'grey', withdrawn_delivered: 'grey',
+  open_delay: 'amber', closed: 'green', scheduled: 'blue', fired: 'grey', cancelled: 'grey'
+};
+const badge = (s) => `<span class="badge ${statusColor[s] || 'grey'}">${esc(s)}</span>`;
+const kindColor = { input: 'blue', decision: 'amber', action: 'green' };
+
+function render(s) {
+  $('clock').textContent = s.now;
+
+  const c = s.cases['SP-1042'];
+  $('status').innerHTML = !c
+    ? '<span class="empty">No case yet. Send E-51 to start.</span>'
+    : `<div class="stat">
+         <div><b>${badge(c.state)}</b><span>case state</span></div>
+         <div><b>${esc(c.owner)}</b><span>owns the next update</span></div>
+         <div><b>${c.handoff_count}</b><span>handoffs</span></div>
+         <div><b>${c.nudge_count}</b><span>nudges</span></div>
+       </div>` +
+      (c.last_decision && c.state !== 'closed'
+        ? `<div><b>We know:</b> ${esc(c.last_decision.known_facts.join(' '))}</div>
+           <div><b>We do not know:</b> ${esc(c.last_decision.missing_facts.join(', ') || 'nothing important')}</div>`
+        : '');
+
+  $('queue').innerHTML = s.queue.length
+    ? s.queue.map((d) => `<div class="draft">
+        <div>${esc(d.id)} ${badge(d.status)} <span class="muted">to customer on ${esc(d.channel)}, created ${hhmm(d.created_at)}</span></div>
+        <p>${esc(d.text)}</p>
+        ${d.status === 'pending_approval' ? `<button class="primary" onclick="approve('${esc(d.id)}')">Approve as support lead</button>` : ''}
+      </div>`).join('')
+    : '<span class="empty">Empty</span>';
+
+  $('handoffs').innerHTML = s.handoffs.length
+    ? s.handoffs.map((h) => `<div class="draft">
+        <div>${esc(h.id)} <span class="badge ${h.kind === 'assigned' ? 'blue' : 'amber'}">${esc(h.kind)}</span> to ${esc(h.to)} at ${esc(h.at)}</div>
+        <p>${esc(h.message)}</p>
+        ${h.what_happened.length ? `<details><summary>What already happened (${h.what_happened.length})</summary><ul>${h.what_happened.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}
+      </div>`).join('')
+    : '<span class="empty">None</span>';
+
+  $('reminders').innerHTML = s.reminders.length
+    ? s.reminders.map((r) => `<div>${esc(r.id)} ${badge(r.status)} <span class="muted">due ${hhmm(r.due_at)}</span></div>`).join('')
+    : '<span class="empty">None</span>';
+
+  $('trace').innerHTML = s.trace.length
+    ? '<table>' + s.trace.slice().reverse().map((e) => `<tr>
+        <td class="t">${esc(e.t)}</td>
+        <td class="k"><span class="badge ${kindColor[e.kind] || 'grey'}">${esc(e.kind)}</span></td>
+        <td><b>${esc(e.type)}</b><br><span class="muted">${esc(typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail))}</span></td>
+      </tr>`).join('') + '</table>'
+    : '<span class="empty">Nothing yet</span>';
+}
+
+async function refresh() { render(await api('/state')); }
+refresh();
+</script>
+</body>
+</html>

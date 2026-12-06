@@ -1,0 +1,16 @@
+{
+  "name": "order-supervisor",
+  "version": "1.0.0",
+  "description": "Sagepilot take-home: late-parcel Order Supervisor pilot",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "replay": "node src/replay.js base",
+    "replay:approved": "node src/replay.js approved",
+    "replay:eta": "node src/replay.js eta",
+    "start": "node src/server.js",
+    "test": "node test/edge.test.js"
+  }
+}
